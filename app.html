@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Kike's Garage · Descargar la app</title>
+<meta name="description" content="La app para motociclistas: historial de la moto, viajes sugeridos y salidas grupales.">
+<meta property="og:title" content="Kike's Garage · Care Bike Service">
+<meta property="og:description" content="La app para motociclistas: historial de la moto, viajes sugeridos y salidas grupales.">
+<style>
+  :root { --verde: #39E04F; --caja: #111; --borde: #1f3a22; --texto: #fff; --suave: #b9c2b9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #000; background-image: radial-gradient(circle at 50% 0%, #0d2410 0%, #000 60%);
+         color: var(--texto); font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: 24px 16px; }
+  .caja { width: 100%; max-width: 420px; background: var(--caja); border: 1px solid var(--borde);
+          border-radius: 20px; padding: 28px 22px; text-align: center; }
+  .marca { font-weight: 900; font-style: italic; font-size: 22px; margin: 0; }
+  .sub { color: var(--verde); font-size: 10px; letter-spacing: 4px; font-weight: 700; margin: 2px 0 22px; }
+  .icono { font-size: 44px; margin-bottom: 10px; }
+  h1 { font-size: 20px; margin: 0 0 10px; }
+  p { color: var(--suave); font-size: 15px; line-height: 1.5; margin: 0 0 16px; }
+  ul { text-align: left; color: var(--suave); font-size: 14px; line-height: 1.6; margin: 0 0 18px; padding-left: 20px; }
+  .tiendas { display: flex; flex-direction: column; gap: 10px; }
+  .tienda { display: block; padding: 14px; border-radius: 14px; background: var(--verde); color: #000;
+            text-decoration: none; font-weight: 900; font-size: 14px; letter-spacing: .5px; }
+  .tienda.otra { background: none; border: 1px solid var(--verde); color: var(--verde); }
+  .chico { font-size: 12px; color: #7f8a7f; margin-top: 16px; }
+  .oculto { display: none; }
+</style>
+</head>
+<body>
+<div class="caja">
+  <p class="marca">Kike's Garage</p>
+  <p class="sub">CARE BIKE SERVICE</p>
+  <div class="icono">🏍️</div>
+  <h1>La app para motociclistas</h1>
+  <ul>
+    <li>Historial de services y reparaciones de la moto</li>
+    <li>Viajes sugeridos para salir en moto</li>
+    <li>Salidas grupales con mapa del grupo en vivo</li>
+  </ul>
+  <p id="estado">Buscando la tienda de tu teléfono…</p>
+  <div class="tiendas" id="tiendas"></div>
+  <p class="chico">Gratis en las tiendas oficiales.</p>
+</div>
+<script>
+  // Los links salen de Panel → configuración de invitaciones (función kg_links_tiendas).
+  var SB = "https://toowioyubjlryotghnng.supabase.co";
+  var KEY = "sb_publishable_d3nlV9svx3oO--jWKkGnLQ_kqk0iOIE";
+  // Respaldo por si la base no responde.
+  var RESPALDO = { android: "https://play.google.com/store/apps/details?id=com.kikesgarage.app", iphone: "" };
+
+  var ua = navigator.userAgent || "";
+  var esIphone = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var esAndroid = /Android/i.test(ua);
+
+  function seguro(u) { return typeof u === "string" && /^https:\/\//i.test(u.trim()) ? u.trim() : ""; }
+
+  function boton(txt, url, otra) {
+    var a = document.createElement("a");
+    a.className = "tienda" + (otra ? " otra" : "");
+    a.href = url; a.rel = "noopener"; a.textContent = txt;
+    document.getElementById("tiendas").appendChild(a);
+  }
+
+  function listo(l) {
+    var android = seguro(l.android) || RESPALDO.android;
+    var iphone = seguro(l.iphone) || RESPALDO.iphone;
+    var estado = document.getElementById("estado");
+    var destino = esIphone ? iphone : (esAndroid ? android : "");
+
+    // Botones siempre visibles (por si el navegador bloquea la redirección).
+    if (esIphone) {
+      if (iphone) boton("DESCARGAR EN APP STORE", iphone);
+      if (android) boton("Google Play (Android)", android, true);
+    } else {
+      if (android) boton(esAndroid ? "DESCARGAR EN GOOGLE PLAY" : "GOOGLE PLAY (ANDROID)", android);
+      if (iphone) boton("App Store (iPhone)", iphone, true);
+    }
+
+    if (destino) {
+      estado.textContent = "Abriendo la tienda…";
+      location.replace(destino);
+    } else {
+      estado.textContent = esIphone ? "Elegí la tienda para descargarla:" : "Descargala desde tu teléfono:";
+    }
+  }
+
+  var resuelto = false;
+  function una(l) { if (resuelto) return; resuelto = true; listo(l || {}); }
+  setTimeout(function () { una(RESPALDO); }, 4000);
+
+  fetch(SB + "/rest/v1/rpc/kg_links_tiendas", {
+    method: "POST",
+    headers: { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" },
+    body: "{}"
+  }).then(function (r) { return r.ok ? r.json() : {}; })
+    .then(function (j) { una(j && typeof j === "object" ? j : {}); })
+    .catch(function () { una(RESPALDO); });
+</script>
+</body>
+</html>
